@@ -236,6 +236,8 @@ export interface WalletAccount {
     id: string;
     networkId: string;
     publicKey: string;
+    /** The platform address you send to for this network. On Canton: your deposit party. */
+    internalPublicKey?: string;
     network?: Networks;
     created_at: string;
     updated_at: string;

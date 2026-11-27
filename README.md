@@ -409,6 +409,44 @@ console.log(swap.data?.receivableAddress);
 - Send one payment per swap. The swap settles from the first payment received from `senderAddress`.
 - For other origin networks `senderAddress` stays optional.
 
+#### Using Canton
+
+On EVM chains you create an address in a wallet such as MetaMask, whitelist it, and send cNGN from it. Canton works the same way, but an address is a **party id** (`name::1220<64 hex>`), not a `0x…` key. A party lives on a Canton participant node or wallet that holds its keys; this library does not create or hold one for you.
+
+**1. Get a party in a Canton wallet.** Create an account with a Canton wallet and copy your party id. Check it locally:
+
+```typescript
+import { isCantonPartyId } from 'cngn-typescript-library';
+
+isCantonPartyId('my-wallet::1220<64 hex>'); // true
+isCantonPartyId('0x3d8e27756d784274C3C4CfeBCdFb2C096eE3cD0b'); // false
+```
+
+**2. Whitelist it** with the CANTON network id from `getSupportedNetworks()`:
+
+```typescript
+const networks = await cngnManager.getSupportedNetworks(false);
+const canton = networks.data?.find(n => n.short_name === 'CANTON');
+
+await cngnManager.whitelistAddress({
+    address: 'my-wallet::1220<64 hex>',
+    networkId: canton!.id
+});
+```
+
+**3. Get your deposit address**, the party you send cNGN *to*. The platform allocates it once your business is approved:
+
+```typescript
+const depositParty = await cngnManager.getCantonDepositAddress();
+// 'cngn-biz-<id>::1220…', or null if Canton is not enabled or your business is not approved yet
+```
+
+**4. Send cNGN** from your whitelisted party to `depositParty`, using your wallet's transfer function. A transfer from any other party is not credited, and the funds stay on the deposit party.
+
+**5. Confirm the deposit.** The platform detects the transfer, burns it on the Canton ledger and credits your account. Track it with `getTransactionHistory()` or `getTransaction(ref)`, or through your webhook. Canton has no public block explorer, so use these rather than an explorer link.
+
+To bridge **out of** Canton instead, see [Swapping from Canton](#swapping-from-canton): pass the party as `senderAddress` and send to the returned `receivableAddress`.
+
 #### Network Management
 
 ```typescript

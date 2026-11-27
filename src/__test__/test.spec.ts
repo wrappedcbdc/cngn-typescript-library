@@ -525,6 +525,27 @@ describe('cNGNManager', () => {
             });
         });
 
+        describe('getCantonDepositAddress', () => {
+            const respond = (data: unknown) => mockedAxios.request.mockResolvedValueOnce({ data: { success: true, data } });
+            const base = { id: 'w', networkId: 'n', created_at: '', updated_at: '' };
+
+            it('returns the deposit party of the CANTON network entry', async () => {
+                respond([
+                    { ...base, publicKey: '0xabc', internalPublicKey: '0xdef', network: { id: 'n1', name: 'Base', short_name: 'BASE' } },
+                    { ...base, publicKey: 'me::1220' + 'a'.repeat(64), internalPublicKey: 'cngn-biz-1::1220' + 'b'.repeat(64), network: { id: 'n2', name: 'Canton Network', short_name: 'CANTON' } },
+                ]);
+                await expect(manager.getCantonDepositAddress()).resolves.toBe('cngn-biz-1::1220' + 'b'.repeat(64));
+                expect(mockedAxios.request).toHaveBeenCalledWith({ method: 'GET', url: '/whitelisted?includeNetwork=true', data: undefined });
+            });
+
+            it('returns null when there is no Canton entry or no deposit party yet', async () => {
+                respond([{ ...base, publicKey: '0xabc', network: { id: 'n1', name: 'Base', short_name: 'BASE' } }]);
+                await expect(manager.getCantonDepositAddress()).resolves.toBeNull();
+                respond([{ ...base, publicKey: 'x', network: { id: 'n2', name: 'Canton Network', short_name: 'CANTON' } }]);
+                await expect(manager.getCantonDepositAddress()).resolves.toBeNull();
+            });
+        });
+
         describe('getWhitelistedAddress', () => {
             it('should fetch whitelisted addresses without network info', async () => {
                 const mockWallets: WalletAccount[] = [
