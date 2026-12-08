@@ -18,6 +18,8 @@ import {
     Swap,
     SwapResponse,
     ISwapQuote,
+    ISwapDeposit,
+    ISwapDepositResponse,
     ISwapQuoteResponse,
     ITransactionPagination,
     WalletAccount,
@@ -416,6 +418,20 @@ describe('cNGNManager', () => {
                 });
 
                 const result = await manager.swapAsset(swapData);
+                expect(result).toEqual(mockResponse);
+            });
+        });
+
+        describe('reportSwapDeposit', () => {
+            it('posts the swap reference and transfer hash to /bridge/deposit', async () => {
+                const deposit: ISwapDeposit = { reference: 'REF123', txHash: '0x' + 'ab'.repeat(32) };
+                const mockResponse: IResponse<ISwapDepositResponse> = { success: true, data: { queued: true, status: 'pending' } };
+                mockedAxios.request.mockResolvedValueOnce({ data: mockResponse });
+
+                const result = await manager.reportSwapDeposit(deposit);
+                expect(mockedAxios.request).toHaveBeenLastCalledWith(
+                    expect.objectContaining({ method: 'POST', url: '/bridge/deposit' })
+                );
                 expect(result).toEqual(mockResponse);
             });
         });

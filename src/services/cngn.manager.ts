@@ -17,6 +17,8 @@ import {
     SwapResponse,
     ISwapQuote,
     ISwapQuoteResponse,
+    ISwapDeposit,
+    ISwapDepositResponse,
     ITransactionPagination,
     WalletAccount,
     WhiteListAddress,
@@ -36,7 +38,7 @@ export class cNGNManager {
 
     constructor(private readonly secrets: Secrets ) {
         this.axiosInstance = axios.create({
-            baseURL: `https://api.cngn.co/${API_CURRENT_VERSION}/api`,
+            baseURL: `http://localhost:8081/${API_CURRENT_VERSION}/api`,
             headers: {
                 'Authorization': `Bearer ${this.secrets.apiKey}`,
                 'Content-Type': 'application/json'
@@ -127,12 +129,28 @@ export class cNGNManager {
         return this.makeCalls('POST', '/bridge-quote', data);
     }
 
+    /** Reports the EVM transfer that paid a swap, so it settles without waiting for cNGN's indexer. Safe to repeat. */
+    public async reportSwapDeposit(data: ISwapDeposit): Promise<IResponse<ISwapDepositResponse>> {
+        return this.makeCalls('POST', '/bridge/deposit', data);
+    }
+
     public async getSupportedNetworks(includeBlockchain?: boolean): Promise<IResponse<SupportedNetworks[]>> {
         return this.makeCalls('GET', '/networks?includeBlockchain=' + (includeBlockchain ? 'true' : 'false'));
     }
 
     public async getWhitelistedAddress(includeNetwork?: boolean): Promise<IResponse<WalletAccount[]>> {
         return this.makeCalls('GET', '/whitelisted?includeNetwork=' + (includeNetwork ? 'true' : 'false'));
+    }
+
+    /**
+     * The Canton party to send cNGN to in order to deposit (your deposit party), or null when none exists yet
+     * (Canton is not enabled, or the business is not approved). It is allocated by the platform; send to it from a
+     * Canton party you have whitelisted with `whitelistAddress`.
+     */
+    public async getCantonDepositAddress(): Promise<string | null> {
+        const { data } = await this.getWhitelistedAddress(true);
+        const canton = data?.find((wallet) => wallet.network?.short_name?.toUpperCase() === 'CANTON');
+        return canton?.internalPublicKey || null;
     }
 
     public async whitelistAddress(data: WhiteListAddress): Promise<IResponse<WalletAccount[]>> {
