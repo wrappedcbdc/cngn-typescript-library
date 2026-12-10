@@ -226,6 +226,23 @@ export interface ISwapQuoteResponse {
     bridgeFee: string;
 }
 
+/** The transfer that paid a swap from an EVM network, so cNGN settles it without waiting for its indexer. */
+export interface ISwapDeposit {
+    /** The swap's `reference` from swapAsset. */
+    reference: string;
+    /** Hash of the transfer to the swap's receivableAddress (0x + 64 hex). cNGN reads it from the chain itself. */
+    txHash: string;
+}
+
+export interface ISwapDepositResponse {
+    /** True when cNGN found the burn in the transaction and queued the swap for settlement. */
+    queued: boolean;
+    /** The swap's status when it was reported. */
+    status: string;
+    /** Why it wasn't queued, e.g. not found yet or already settling. The indexer still settles it. */
+    reason?: string;
+}
+
 interface Networks {
     id: string;
     name: string;
@@ -236,6 +253,8 @@ export interface WalletAccount {
     id: string;
     networkId: string;
     publicKey: string;
+    /** The platform address you send to for this network. On Canton: your deposit party. */
+    internalPublicKey?: string;
     network?: Networks;
     created_at: string;
     updated_at: string;
