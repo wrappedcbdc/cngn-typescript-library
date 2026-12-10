@@ -1,6 +1,6 @@
 {
   "name": "cngn-typescript-library",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "description": "A lightweight Typescript library to give you the best experience with managing your cNGN merchant account",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

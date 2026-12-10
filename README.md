@@ -383,15 +383,6 @@ console.log('Swap Response:', {
     transactionId: swapResult.data?.transactionId,
     reference: swapResult.data?.reference
 });
-
-// Step 4 (EVM origins, optional): once the transfer to receivableAddress is confirmed, report its hash so
-// the swap settles right away instead of waiting for cNGN's indexer. cNGN checks the transaction on-chain;
-// if it isn't queued (e.g. not found yet), the indexer still settles it. Safe to call more than once.
-const report = await cngnManager.reportSwapDeposit({
-    reference: swapResult.data!.reference,
-    txHash: '0x…' // the transfer's transaction hash
-});
-console.log('Queued:', report.data?.queued, report.data?.reason);
 ```
 
 ##### Swapping from Canton
